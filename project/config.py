@@ -14,10 +14,27 @@ SPARSE_VECTOR_NAME = "sparse"
 # --- Model Configuration ---
 DENSE_MODEL = "Qwen/Qwen3-Embedding-0.6B"
 SPARSE_MODEL = "Qdrant/bm25"
-LLM_MODEL = "granite4.1:8b"
-JUDGE_MODEL = "ministral-3:3b-instruct-2512-q8_0"
-LLM_TEMPERATURE = 0
+LLM_MODEL = "qwen2.5:7b"
+JUDGE_MODEL = "qwen2.5:7b"
+LLM_TEMPERATURE = 0.1
 LLM_SEED = 42
+
+# --- Model Cache Configuration ---
+# Dense embeddings (HuggingFace). Reuse the standard hub cache so weights
+# downloaded once are picked up on every later run without a network request.
+HF_HUB_CACHE = os.environ.get("HF_HUB_CACHE") or os.path.join(
+    os.path.expanduser("~"), ".cache", "huggingface", "hub"
+)
+
+# Sparse embeddings (FastEmbed). Pinned to a stable user-level folder instead
+# of the OS temp directory, which cleanup tools may wipe between runs.
+FASTEMBED_CACHE_DIR = os.environ.get("FASTEMBED_CACHE_PATH") or os.path.join(
+    os.path.expanduser("~"), ".cache", "fastembed"
+)
+
+# Set to "true" to forbid any model download. Cached weights are always loaded
+# offline regardless; this flag only makes a missing cache fail fast.
+MODEL_OFFLINE = os.environ.get("MODEL_OFFLINE", "false").lower() == "true"
 
 # --- Retrieval Configuration ---
 RETRIEVAL_SCORE_THRESHOLD = 0.4

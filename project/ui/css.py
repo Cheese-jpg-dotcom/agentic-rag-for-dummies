@@ -1,5 +1,32 @@
 custom_css = """
     /* ============================================
+       DARK THEME TOKENS
+       Gradio's default theme uses dark text variables.
+       The container background is forced dark below, so
+       override every text/surface token to keep text legible
+       in both light and dark system color schemes.
+       ============================================ */
+    :root {
+        --body-background-fill: #0f0f0e !important;
+        --background-fill-primary: #0f0f0e !important;
+        --background-fill-secondary: #1a1a1a !important;
+        --block-background-fill: #1a1a1a !important;
+        --input-background-fill: #1a1a1a !important;
+        --input-background-fill-focus: #1a1a1a !important;
+        --input-background-fill-hover: #1f1f1f !important;
+        --body-text-color: #e5e5e5 !important;
+        --body-text-color-subdued: #a3a3a3 !important;
+        --block-label-text-color: #d4d4d4 !important;
+        --block-title-text-color: #e5e5e5 !important;
+        --accordion-text-color: #e5e5e5 !important;
+        --table-text-color: #e5e5e5 !important;
+        --input-placeholder-color: #a3a3a3 !important;
+        --border-color-primary: #3f3f3f !important;
+        --border-color-accent: #52525b !important;
+        --color-accent-soft: #1e3a5f !important;
+    }
+
+    /* ============================================
        MAIN CONTAINER
        ============================================ */
     .progress-text { 
@@ -11,7 +38,8 @@ custom_css = """
         width: 100% !important;
         margin: 0 auto !important;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-        background: #0f0f0f !important;
+        background: #0f0f0e !important;
+        color: #e5e5e5 !important;
     }
     
     /* ============================================
@@ -71,6 +99,8 @@ custom_css = """
         font-weight: 500 !important;
         transition: all 0.2s ease !important;
         box-shadow: none !important;
+        background: #2a2a2a !important;
+        color: #e5e5e5 !important;
     }
     
     .primary {
@@ -98,22 +128,27 @@ custom_css = """
        ============================================ */
     textarea[placeholder="Type a message..."],
     textarea[data-testid*="textbox"]:not(#file-list-box textarea) {
-        background: transparent !important;
-        border: none !important;
+        background: #1a1a1a !important;
+        border: 1px solid #3f3f3f !important;
+        border-radius: 10px !important;
         box-shadow: none !important;
+        color: #e5e5e5 !important;
     }
     
-    textarea[placeholder="Type a message..."]:focus {
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
+    textarea[placeholder="Type a message..."]:focus,
+    textarea[data-testid*="textbox"]:focus {
+        background: #1a1a1a !important;
+        border-color: #3b82f6 !important;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+        color: #e5e5e5 !important;
     }
     
     .gr-text-input:has(textarea[placeholder="Type a message..."]),
     [class*="chatbot"] + * [data-testid="textbox"],
     form:has(textarea[placeholder="Type a message..."]) > div {
-        background: transparent !important;
-        border: none !important;
+        background: #1a1a1a !important;
+        border: 1px solid #3f3f3f !important;
+        border-radius: 10px !important;
         gap: 12px !important;
     }
     
