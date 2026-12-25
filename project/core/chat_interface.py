@@ -1,7 +1,7 @@
 import json
 import re
 from langchain_core.messages import HumanMessage, AIMessageChunk, ToolMessage
-from core.execution_logger import log_chat_end, log_chat_start, log_error
+from core.execution_logger import log_chat_end, log_chat_start, log_error, log_request_summary
 
 SYSTEM_NODES = {"summarize_history", "rewrite_query"}
 FINAL_RESPONSE_NODES = {"aggregate_answers"}
@@ -156,6 +156,7 @@ class ChatInterface:
 
         except Exception as e:
             log_error("chat", e)
+            log_request_summary()
             yield f"❌ Error: {str(e)}"
 
     def clear_session(self):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from datetime import datetime
 from pprint import pformat
 from typing import Any
@@ -7,6 +8,7 @@ from typing import Any
 from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, SystemMessage, ToolMessage
 
 import config
+from core.request_context import finish_request, get_request, start_request
 
 
 COLORS = {
@@ -151,33 +153,48 @@ def _print_block(title: str, payload: Any, color: str) -> None:
         return
 
     timestamp = datetime.now().strftime("%H:%M:%S")
-    print(_color(f"\n[{timestamp}] {title}", color))
+    request = get_request()
+    tag = f" [{request.request_id}]" if request else ""
+    print(_color(f"\n[{timestamp}]{tag} {title}", color))
     print(_color("-" * 80, "dim"))
     print(pformat(payload, width=120, sort_dicts=False))
 
 
-def log_chat_start(message: str, thread_id: str, has_pending_interrupt: bool) -> None:
+def log_chat_start(message: str, thread_id: str, has_pending_interrupt: bool) -> str:
+    request = start_request()
     _print_block(
         "USER QUERY",
         {
+            "request_id": request.request_id,
             "thread_id": thread_id,
             "pending_interrupt": has_pending_interrupt,
             "message": _truncate(message),
         },
         "blue",
     )
+    return request.request_id
 
 
 def log_chat_end(state: Any) -> None:
     _print_block("FINAL GRAPH STATE", state_preview(state), "blue")
+    log_request_summary()
+
+
+def log_request_summary() -> None:
+    summary = finish_request()
+    if summary:
+        _print_block("REQUEST SUMMARY", summary, "green")
 
 
 def log_node_start(name: str, state: Any) -> None:
     _print_block(f"NODE START: {name}", state_preview(state), "cyan")
 
 
-def log_node_end(name: str, update: Any) -> None:
-    _print_block(f"NODE OUTPUT: {name}", update_preview(update), "green")
+def log_node_end(name: str, update: Any, elapsed_s: float | None = None) -> None:
+    payload = update_preview(update)
+    if elapsed_s is not None:
+        payload = {"elapsed_s": round(elapsed_s, 3), "output": payload}
+    _print_block(f"NODE OUTPUT: {name}", payload, "green")
 
 
 def log_route(name: str, decision: Any, state: Any | None = None) -> None:
@@ -188,11 +205,20 @@ def log_route(name: str, decision: Any, state: Any | None = None) -> None:
 
 
 def log_tool_start(name: str, args: dict[str, Any]) -> None:
+    request = get_request()
+    if request:
+        request.tool_start(name)
     _print_block(f"TOOL START: {name}", args, "magenta")
 
 
 def log_tool_end(name: str, output: Any) -> None:
-    _print_block(f"TOOL OUTPUT: {name}", {"output": _truncate(output)}, "magenta")
+    request = get_request()
+    payload: dict[str, Any] = {"output": _truncate(output)}
+    if request:
+        elapsed = request.tool_end(name)
+        if elapsed is not None:
+            payload["elapsed_s"] = round(elapsed, 3)
+    _print_block(f"TOOL OUTPUT: {name}", payload, "magenta")
 
 
 def log_error(scope: str, error: Exception) -> None:
@@ -202,12 +228,17 @@ def log_error(scope: str, error: Exception) -> None:
 def logged_node(name: str, fn):
     def _wrapped(state, *args, **kwargs):
         log_node_start(name, state)
+        started = time.perf_counter()
         try:
             result = fn(state, *args, **kwargs)
         except Exception as exc:
             log_error(name, exc)
             raise
-        log_node_end(name, result)
+        elapsed = time.perf_counter() - started
+        request = get_request()
+        if request:
+            request.record_node(name, elapsed)
+        log_node_end(name, result, elapsed_s=elapsed)
         return result
 
     return _wrapped
